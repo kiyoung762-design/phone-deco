@@ -520,7 +520,7 @@
     const style = state.battery.style;
     const pulse = 0.5 + 0.5 * Math.sin(t / 480);
     const ink = dark ? '#ffffff' : '#3a2b46';
-    const track = dark ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.62)';
+    const track = dark ? 'rgba(255,255,255,.16)' : 'rgba(140,100,160,.16)';
     const [c1, c2] = b.charging ? ['#ffa8c8', '#c0a4ff'] : levelColor(lvl);
 
     ctx.save();
@@ -603,8 +603,7 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = `${W * 0.034}px "Jua", "Gowun Dodum", sans-serif`;
-      ctx.fillStyle = lvl > 55 || b.charging ? (dark ? '#2a1533' : '#fff') : ink;
-      if (lvl > 55 || b.charging) ctx.fillStyle = '#43223f';
+      ctx.fillStyle = b.level > 0.5 ? '#43223f' : (dark ? '#ffffff' : '#43223f');
       ctx.fillText(`${b.charging ? '⚡ ' : ''}${lvl}%${b.charging ? ' 충전 중' : ''}`, cx, cy + 1);
     } else {
       // digital neon
