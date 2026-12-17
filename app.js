@@ -479,23 +479,35 @@
       ctx.save();
       ctx.shadowColor = 'rgba(20,8,30,.55)';
       ctx.shadowBlur = W * 0.025;
-      ctx.fillStyle = 'rgba(255,190,230,.95)';
+      ctx.fillStyle = dark ? 'rgba(255,190,230,.95)' : 'rgba(105,30,85,.92)';
       if ('letterSpacing' in ctx) ctx.letterSpacing = `${W * 0.004}px`;
       ctx.fillText(dateStr, cx, cy - fs * 0.7);
       if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
       ctx.restore();
       ctx.save();
-      ctx.shadowColor = 'rgba(255,70,170,.95)';
-      ctx.shadowBlur = W * 0.075;
-      ctx.fillStyle = '#ffe8f6';
       ctx.font = `${fs}px "Jua", "Gowun Dodum", sans-serif`;
-      ctx.fillText(timeStr, cx, cy + fs * 0.06);
-      ctx.shadowColor = 'rgba(90,220,255,.75)';
-      ctx.shadowBlur = W * 0.05;
-      ctx.fillText(timeStr, cx, cy + fs * 0.06);
+      if (dark) {
+        ctx.shadowColor = 'rgba(255,70,170,.95)';
+        ctx.shadowBlur = W * 0.075;
+        ctx.fillStyle = '#ffe8f6';
+        ctx.fillText(timeStr, cx, cy + fs * 0.06);
+        ctx.shadowColor = 'rgba(90,220,255,.75)';
+        ctx.shadowBlur = W * 0.05;
+        ctx.fillText(timeStr, cx, cy + fs * 0.06);
+      } else {
+        // 밝은 배경에서는 진한 글씨 + 네온 후광
+        ctx.shadowColor = 'rgba(255,80,165,.85)';
+        ctx.shadowBlur = W * 0.085;
+        ctx.fillStyle = '#5a1f4d';
+        ctx.fillText(timeStr, cx, cy + fs * 0.06);
+        ctx.shadowColor = 'rgba(255,150,205,.9)';
+        ctx.shadowBlur = W * 0.03;
+        ctx.fillStyle = '#69264f';
+        ctx.fillText(timeStr, cx, cy + fs * 0.06);
+      }
       ctx.restore();
-      ctx.fillStyle = 'rgba(120,225,255,.9)';
-      ctx.shadowColor = 'rgba(90,220,255,.9)';
+      ctx.fillStyle = dark ? 'rgba(120,225,255,.9)' : 'rgba(226,50,135,.85)';
+      ctx.shadowColor = dark ? 'rgba(90,220,255,.9)' : 'rgba(255,90,170,.8)';
       ctx.shadowBlur = W * 0.03;
       ctx.fillRect(cx - W * 0.12, cy + fs * 0.66, W * 0.24, Math.max(1.5, W * 0.005));
     }
@@ -592,7 +604,7 @@
       roundRect(ctx, x, y, fw, h, h / 2);
       ctx.fill();
       if (b.charging) {
-        ctx.globalAlpha = 0.35 + 0.4 * pulse;
+        ctx.globalAlpha = 0.12 + 0.22 * pulse;
         ctx.fillStyle = '#ffffff';
         roundRect(ctx, x, y, fw, h, h / 2);
         ctx.fill();
@@ -1121,27 +1133,39 @@
     });
   }
 
-  function addChar(name) {
-    // 이미 놓인 캐릭터와 가장 덜 겹치는 자리를 고른다
+  function findSpot(size) {
     let best = { x: 0.5, y: 0.72 };
-    let bestD = -1;
-    for (let row = 0; row < 4; row++) {
+    let bestScore = -Infinity;
+    for (let row = 0; row < 5; row++) {
       for (let col = 0; col < 6; col++) {
-        const x = 0.14 + col * 0.144;
-        const y = 0.55 + row * 0.088;
-        let d = 9;
+        const x = 0.13 + col * 0.148;
+        const y = 0.52 + row * 0.078;
+        let clearance = 9;
         state.items.forEach((o) => {
-          d = Math.min(d, Math.hypot(o.x - x, (o.y - y) * 1.85));
+          const d = Math.hypot(o.x - x, (o.y - y) * 1.85);
+          clearance = Math.min(clearance, d - (o.size + size) / 2);
         });
-        if (d > bestD) { bestD = d; best = { x, y }; }
+        if (clearance > bestScore) { bestScore = clearance; best = { x, y }; }
       }
     }
+    return { spot: best, score: bestScore };
+  }
+
+  function addChar(name) {
+    // 이미 놓인 캐릭터와 가장 넉넉한 자리를 고른다 (자리가 없으면 조금 작게)
+    let size = 0.24;
+    let found = findSpot(size);
+    if (found.score < -0.01) {
+      const small = findSpot(0.19);
+      if (small.score > found.score) { found = small; size = 0.19; }
+    }
+    const best = found.spot;
     const it = {
       id: uid(),
       name,
-      x: clamp(best.x + (Math.random() - 0.5) * 0.03, 0.1, 0.9),
-      y: clamp(best.y + (Math.random() - 0.5) * 0.03, 0.08, 0.92),
-      size: 0.24,
+      x: clamp(best.x + (Math.random() - 0.5) * 0.02, 0.1, 0.9),
+      y: clamp(best.y + (Math.random() - 0.5) * 0.02, 0.08, 0.9),
+      size,
       rot: 0,
       flip: 1,
       z: Math.max(0, ...state.items.map((i) => i.z)) + 1,
