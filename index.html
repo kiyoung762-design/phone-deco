@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>폰데코</title>
+<meta name="theme-color" content="#ffe3ef">
+<meta name="description" content="내 폰 배경·시계·충전량을 귀여운 캐릭터로 꾸미는 앱">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="icon" type="image/png" href="assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand"><span class="brand-dot"></span><span>폰데코</span></div>
+    <div class="top-actions">
+      <button id="btnStandby" class="btn ghost">🔋 스탠바이</button>
+      <button id="btnSave" class="btn primary">🖼️ 잠금화면 저장</button>
+    </div>
+  </header>
+
+  <main id="stageWrap">
+    <canvas id="stage" aria-label="폰 꾸미기 미리보기"></canvas>
+    <div id="hint" class="hint">캐릭터를 끌어서 옮겨보세요 · 두 손가락으로 크기 조절</div>
+    <div id="toolbar" class="toolbar" hidden>
+      <button data-act="smaller" aria-label="작게" title="작게">－</button>
+      <button data-act="bigger" aria-label="크게" title="크게">＋</button>
+      <button data-act="rotate" aria-label="회전" title="회전">⟳</button>
+      <button data-act="flip" aria-label="반전" title="반전">⇄</button>
+      <button data-act="front" aria-label="맨 앞으로" title="맨 앞으로">↑</button>
+      <button data-act="edit" aria-label="문구" title="문구">✎</button>
+      <button data-act="delete" aria-label="삭제" title="삭제">✕</button>
+    </div>
+    <button id="btnExitStandby" class="exit-standby" hidden>나가기</button>
+  </main>
+
+  <section id="sheet">
+    <nav class="tabs">
+      <button class="tab active" data-tab="bg">배경</button>
+      <button class="tab" data-tab="char">캐릭터</button>
+      <button class="tab" data-tab="widget">시계·배터리</button>
+      <button class="tab" data-tab="text">문구</button>
+    </nav>
+
+    <div class="panels">
+      <div class="panel active" data-panel="bg">
+        <div class="chips" id="themeChips"></div>
+        <div class="row">
+          <label class="upload">📷 내 사진 올리기<input type="file" id="photoInput" accept="image/*"></label>
+          <button id="btnReset" class="btn mini">처음 상태로</button>
+        </div>
+      </div>
+
+      <div class="panel" data-panel="char">
+        <div class="cat-tabs" id="charCats">
+          <button class="cat active" data-cat="all">전체</button>
+          <button class="cat" data-cat="cute">🐣 귀여움</button>
+          <button class="cat" data-cat="dark">👻 무서움</button>
+          <button class="cat" data-cat="weird">🤪 엽기</button>
+        </div>
+        <div class="char-grid" id="charGrid"></div>
+      </div>
+
+      <div class="panel" data-panel="widget">
+        <div class="row-between">
+          <span class="label">시계 모양</span>
+          <div class="chips inline" id="clockChips"></div>
+        </div>
+        <div class="row-between">
+          <span class="label">배터리 모양</span>
+          <div class="chips inline" id="batteryChips"></div>
+        </div>
+        <div class="testbox">
+          <div class="testbox-head">
+            <span>테스트 잔량 <b id="testLevelText">78%</b></span>
+            <span id="batterySource" class="source">테스트</span>
+          </div>
+          <input type="range" id="levelRange" min="1" max="100" value="78" step="1" aria-label="테스트 배터리 잔량">
+          <div class="row">
+            <label class="toggle"><input type="checkbox" id="chargingToggle"> 충전 중</label>
+            <button id="btnLive" class="btn mini" hidden>실시간 배터리 쓰기</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" data-panel="text">
+        <input id="bubbleInput" class="text-input" type="text" maxlength="40" placeholder="한 줄 문구를 적어보세요">
+        <div class="row-between">
+          <span class="label">말풍선</span>
+          <div class="chips inline" id="bubbleChips"></div>
+        </div>
+        <div class="row-between">
+          <span class="label">문구 크기</span>
+          <input type="range" id="bubbleSize" min="30" max="85" value="55" step="1" class="range-inline" aria-label="문구 크기">
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
