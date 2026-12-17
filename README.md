@@ -4,6 +4,8 @@
 
 **라이브:** https://kiyoung762-design.github.io/phone-deco/
 
+<img src="docs/preview.jpg" width="330" alt="폰데코 편집 화면">
+
 ## 뭐가 되나요
 
 - **배경 8종** — 파스텔 · 밤하늘 · 노을 · 다크네온 · 모눈노트 · 민트 · 체리 + 내 사진
