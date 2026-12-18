@@ -923,7 +923,7 @@
       c.font = `${Math.round(15 * u)}px "Jua", "Gowun Dodum", sans-serif`;
       const tx = W * 0.066;
       // 스티커가 커지면 시계는 자리를 비켜준다
-      if (tx + c.measureText(tstr).width + 10 < cx - 124 * u) {
+      if (tx + c.measureText(tstr).width + 3 < cx - 122 * u) {
         c.shadowColor = ink.shadow;
         c.shadowBlur = 9 * u;
         c.fillStyle = ink.main;
@@ -1039,7 +1039,7 @@
 
     for (const p of list) {
       const px = p.size * W;
-      const halfW = px * 0.38;
+      const halfW = px * 0.42;
       if (p.emoteT > 0) {
         p.emoteT -= dt;
         if (p.emoteT <= 0) p.emote = '';
@@ -1061,7 +1061,7 @@
           } else if (r < 0.56) {                // 벽 타기
             const toLeft = p.x < W / 2;
             p.dir = toLeft ? -1 : 1;
-            p.x = toLeft ? halfW * 0.62 : W - halfW * 0.62;
+            p.x = toLeft ? halfW : W - halfW;
             p.vy = -px * 1.9;
             p.state = 'climb';
             p.timer = 0.8 + Math.random() * 0.9;
