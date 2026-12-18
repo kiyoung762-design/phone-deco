@@ -1946,9 +1946,11 @@
     state = structuredClone(DEFAULT_STATE);
     selection = null;
     photoImg = null;
+    petWorld.list = [];
     updateToolbar();
     $('#bubbleInput').value = '';
     syncChips();
+    syncPets(stageW, stageH);
     save();
     toast('처음 상태로 돌아왔어요');
   });
