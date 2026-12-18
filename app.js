@@ -1997,7 +1997,7 @@
     // 저장할 때는 펫을 바닥에 가지런히 세운다
     const saved = petWorld.list.map((p) => ({ p, y: p.y, state: p.state, rot: p.rot, emote: p.emote }));
     saved.forEach((s) => {
-      s.p.y = stageH * 0.982;
+      s.p.y = stageH * 0.965;
       s.p.state = 'walk';
       s.p.rot = 0;
       s.p.emote = '';
