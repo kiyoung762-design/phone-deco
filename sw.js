@@ -1,5 +1,5 @@
 /* 폰데코 서비스 워커 — 온라인에서는 새 버전, 오프라인에서는 저장된 버전 */
-const CACHE = 'phone-deco-v3';
+const CACHE = 'phone-deco-v4'; // v4: 👀 오늘 방문자 수 추가
 const CORE = [
   './',
   'index.html',
