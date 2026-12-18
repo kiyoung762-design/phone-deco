@@ -1,7 +1,7 @@
 {
   "name": "폰데코",
   "short_name": "폰데코",
-  "description": "내 폰 배경·시계·충전량을 귀여운 캐릭터로 꾸미는 앱",
+  "description": "캐릭터가 올라탄 이모지 배터리와 시메지 펫으로 내 폰 배경을 꾸미는 앱",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

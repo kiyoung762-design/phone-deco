@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<title>폰데코</title>
+<title>폰데코 · 이모지 배터리 &amp; 시메지 펫</title>
 <meta name="theme-color" content="#ffe3ef">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="폰데코">
-<meta name="description" content="내 폰 배경·시계·충전량을 귀여운 캐릭터로 꾸미는 앱">
+<meta name="description" content="캐릭터가 올라탄 이모지 배터리와 시메지 펫으로 내 폰 배경을 꾸미는 앱">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="icon" type="image/png" href="assets/icon-192.png">
@@ -30,7 +30,7 @@
 
   <main id="stageWrap">
     <canvas id="stage" aria-label="폰 꾸미기 미리보기"></canvas>
-    <div id="hint" class="hint">캐릭터를 끌어서 옮겨보세요 · 두 손가락으로 크기 조절</div>
+    <div id="hint" class="hint">캐릭터를 끌어서 옮겨보세요 · 펫을 톡 치면 폴짝!</div>
     <div id="toolbar" class="toolbar" hidden>
       <button data-act="smaller" aria-label="작게" title="작게">－</button>
       <button data-act="bigger" aria-label="크게" title="크게">＋</button>
@@ -47,13 +47,18 @@
     <nav class="tabs">
       <button class="tab active" data-tab="bg">배경</button>
       <button class="tab" data-tab="char">캐릭터</button>
-      <button class="tab" data-tab="widget">시계·배터리</button>
+      <button class="tab" data-tab="batt">배터리</button>
+      <button class="tab" data-tab="pet">펫</button>
       <button class="tab" data-tab="text">문구</button>
     </nav>
 
     <div class="panels">
       <div class="panel active" data-panel="bg">
         <div class="chips" id="themeChips"></div>
+        <div class="row-between">
+          <span class="label">시계 모양</span>
+          <div class="chips inline" id="clockChips"></div>
+        </div>
         <div class="row">
           <label class="upload">📷 내 사진 올리기<input type="file" id="photoInput" accept="image/*"></label>
           <button id="btnReset" class="btn mini">처음 상태로</button>
@@ -70,26 +75,73 @@
         <div class="char-grid" id="charGrid"></div>
       </div>
 
-      <div class="panel" data-panel="widget">
+      <div class="panel" data-panel="batt">
         <div class="row-between">
-          <span class="label">시계 모양</span>
-          <div class="chips inline" id="clockChips"></div>
+          <span class="label">🔋 이모지 배터리</span>
+          <label class="toggle"><input type="checkbox" id="statusToggle" checked> 상태바에 표시</label>
+        </div>
+        <div class="sub-label">캡슐 위에 올라탈 캐릭터</div>
+        <div class="picker" id="battCharPicker"></div>
+        <div class="row-between">
+          <span class="label">캡슐 색</span>
+          <div class="chips inline" id="capsuleChips"></div>
         </div>
         <div class="row-between">
-          <span class="label">배터리 모양</span>
+          <span class="label">📶 와이파이 캐릭터</span>
+          <label class="toggle"><input type="checkbox" id="wifiToggle" checked> 표시</label>
+        </div>
+        <div class="picker" id="wifiCharPicker"></div>
+        <div class="row-between">
+          <span class="label">🎀 참 키링</span>
+          <label class="toggle"><input type="checkbox" id="charmToggle" checked> 표시</label>
+        </div>
+        <div class="chips" id="charmChips"></div>
+        <input id="charmInput" class="text-input" type="text" maxlength="10" placeholder="참에 새길 문구 (2027 · 대박 · LOVE)">
+        <div class="row-between">
+          <span class="label">위치 미세 조정</span>
+          <div class="nudge" id="nudge">
+            <button data-nx="-1" data-ny="0" aria-label="왼쪽" title="왼쪽">←</button>
+            <button data-nx="1" data-ny="0" aria-label="오른쪽" title="오른쪽">→</button>
+            <button data-nx="0" data-ny="-1" aria-label="위" title="위">↑</button>
+            <button data-nx="0" data-ny="1" aria-label="아래" title="아래">↓</button>
+          </div>
+        </div>
+        <div class="row-between">
+          <span class="label">스티커 크기</span>
+          <input type="range" id="statusScale" min="70" max="150" value="100" class="range-inline" aria-label="스티커 크기">
+        </div>
+        <div class="row-between">
+          <span class="label">상태바 시계</span>
+          <label class="toggle"><input type="checkbox" id="statusTime" checked> 표시</label>
+        </div>
+        <div class="row-between">
+          <span class="label">가운데 배터리</span>
           <div class="chips inline" id="batteryChips"></div>
         </div>
         <div class="testbox">
           <div class="testbox-head">
-            <span>테스트 잔량 <b id="testLevelText">78%</b></span>
+            <span>테스트 잔량 <b id="testLevelText">100%</b></span>
             <span id="batterySource" class="source">테스트</span>
           </div>
-          <input type="range" id="levelRange" min="1" max="100" value="78" step="1" aria-label="테스트 배터리 잔량">
+          <input type="range" id="levelRange" min="1" max="100" value="100" step="1" aria-label="테스트 배터리 잔량">
           <div class="row">
             <label class="toggle"><input type="checkbox" id="chargingToggle"> 충전 중</label>
             <button id="btnLive" class="btn mini" hidden>실시간 배터리 쓰기</button>
           </div>
         </div>
+      </div>
+
+      <div class="panel" data-panel="pet">
+        <div class="row-between">
+          <span class="label">🐾 시메지 펫</span>
+          <label class="toggle"><input type="checkbox" id="petToggle" checked> 돌아다니기</label>
+        </div>
+        <p class="panel-hint">미리보기 위를 펫이 걷고, 벽을 타고, 통통 튀어요. 펫을 톡 치면 놀라서 폴짝 뛰어요.</p>
+        <div class="row-between">
+          <span class="label">걸음 속도</span>
+          <div class="chips inline" id="petSpeedChips"></div>
+        </div>
+        <div class="char-grid" id="petGrid"></div>
       </div>
 
       <div class="panel" data-panel="text">

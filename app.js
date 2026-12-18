@@ -43,15 +43,28 @@
     theme: 'pastel',
     photo: null,
     clock: { style: 'cute' },
-    battery: { style: 'ring' },
+    battery: { style: 'none' },
     bubble: { text: '', style: 'bubble', size: 55, x: 0.5, y: 0.5 },
     manual: false,
-    test: { level: 78, charging: false },
-    items: [
-      { id: 'c1', name: 'bunny', x: 0.29, y: 0.70, size: 0.26, rot: 0, flip: 1, z: 1 },
-      { id: 'c2', name: 'kitty', x: 0.5, y: 0.77, size: 0.28, rot: 0, flip: 1, z: 2 },
-      { id: 'c3', name: 'chick', x: 0.71, y: 0.70, size: 0.25, rot: 0, flip: 1, z: 3 },
-    ],
+    test: { level: 100, charging: false },
+    // 상태바 스티커: 캐릭터가 올라탄 이모지 배터리 캡슐 + 참 키링 + 와이파이 캐릭터
+    status: {
+      on: true,
+      y: 0.125,        // 상태바 높이 (화면 비율)
+      x: 0,            // 좌우 미세 이동 (화면 비율)
+      scale: 1,        // 스티커 크기
+      time: true,      // 왼쪽 상태바 시계
+      batteryChar: 'bunny',
+      showBatteryChar: true,
+      wifiChar: 'kitty',
+      showWifi: true,
+      capsule: 'purple',
+      charm: '2027',
+      showCharm: true,
+    },
+    // 시메지 펫
+    pets: { on: true, speed: 1, names: [] },
+    items: [],
   };
 
   let state = loadState();
@@ -82,6 +95,8 @@
         battery: { ...DEFAULT_STATE.battery, ...(s.battery || {}) },
         bubble: { ...DEFAULT_STATE.bubble, ...(s.bubble || {}) },
         test: { ...DEFAULT_STATE.test, ...(s.test || {}) },
+        status: { ...DEFAULT_STATE.status, ...(s.status || {}) },
+        pets: { ...DEFAULT_STATE.pets, ...(s.pets || {}) },
         items: Array.isArray(s.items) ? s.items : structuredClone(DEFAULT_STATE.items),
       };
     } catch (e) {
@@ -433,13 +448,31 @@
     return { ...size, x: W * 0.5, y: (style === 'clean' ? 0.15 : 0.145) * (W ? 1 : 1) };
   }
 
+  // 상태바 스티커 자리 — 크기를 키워도 윗변이 제자리에 있도록
+  function statusMetrics(W, H) {
+    const s = state.status || {};
+    const baseU = W / 390;
+    const u = baseU * (s.scale || 1);
+    const topY = ((s.y ?? 0.125) * H) - 54 * baseU;
+    return { u, baseU, cy: topY + 54 * u, cx: W * 0.5 + (s.x || 0) * W };
+  }
+
+  function clockCenterY(W, H) {
+    const base = H * 0.145;
+    const s = state.status;
+    if (!s || s.on === false) return base;
+    const { u, cy } = statusMetrics(W, H);
+    const fs = W * 0.165;
+    return Math.max(base, cy + 44 * u + fs * 0.58 + 12 * u);
+  }
+
   function drawClock(ctx, W, H, t) {
     const dark = !!THEMES[state.theme].dark;
     const now = new Date();
     const timeStr = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
     const dateStr = `${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEK[now.getDay()]}요일`;
     const cx = W * 0.5;
-    const cy = H * 0.145;
+    const cy = clockCenterY(W, H);
     const style = state.clock.style;
 
     ctx.save();
@@ -525,11 +558,12 @@
   }
 
   function drawBattery(ctx, W, H, t) {
+    const style = state.battery.style;
+    if (style === 'none') return;
     const b = batteryNow();
     const lvl = Math.round(b.level * 100);
     const dark = !!THEMES[state.theme].dark;
     const cx = W * 0.5, cy = H * 0.30;
-    const style = state.battery.style;
     const pulse = 0.5 + 0.5 * Math.sin(t / 480);
     const ink = dark ? '#ffffff' : '#3a2b46';
     const track = dark ? 'rgba(255,255,255,.16)' : 'rgba(140,100,160,.16)';
@@ -670,6 +704,7 @@
   /* ------------------------------------------------------------------ */
 
   function drawSparkles(ctx, W, H, t) {
+    if (state.battery.style === 'none') return;
     const b = batteryNow();
     if (!b.charging) return;
     const cx = W * 0.5, cy = H * 0.30;
@@ -696,6 +731,459 @@
     ctx.quadraticCurveTo(x - s * 0.18, y + s * 0.18, x - s, y);
     ctx.quadraticCurveTo(x - s * 0.18, y - s * 0.18, x, y - s);
     ctx.fill();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 상태바 스티커 — 캐릭터가 올라탄 이모지 배터리 · 와이파이 · 참 키링      */
+  /* ------------------------------------------------------------------ */
+
+  const CAPSULES = {
+    purple: { label: '보라 은하', a: '#9b53f0', b: '#4a1b96', rim: '#f7edff', ink: '#ffef6a', edge: '#2b0b52', glow: 'rgba(190,120,255,.9)', p1: '#ffe27a', p2: '#ff9fdc' },
+    neon: { label: '네온 핑크', a: '#ff5cbb', b: '#8d1364', rim: '#ffe9f8', ink: '#eaffb5', edge: '#40072a', glow: 'rgba(255,120,200,.9)', p1: '#b6ff8a', p2: '#ffd6f4' },
+    mint: { label: '민트 소다', a: '#5fe0c2', b: '#12907c', rim: '#e9fff9', ink: '#ffffff', edge: '#07322b', glow: 'rgba(120,240,210,.85)', p1: '#fff3a0', p2: '#9ff0ff' },
+    peach: { label: '살구 캔디', a: '#ffb388', b: '#ec6b78', rim: '#fff2e8', ink: '#ffffff', edge: '#7a2333', glow: 'rgba(255,180,150,.85)', p1: '#fff8c8', p2: '#ffc2e0' },
+    mono: { label: '모노', a: '#4a4a58', b: '#101018', rim: '#e9e9f2', ink: '#ffffff', edge: '#000000', glow: 'rgba(150,150,255,.45)', p1: '#c9d6ff', p2: '#9aa8ff' },
+  };
+
+  const STATUS_INK = {
+    dark: { main: 'rgba(255,255,255,.96)', shadow: 'rgba(25,10,40,.55)' },
+    light: { main: 'rgba(52,36,66,.9)', shadow: 'rgba(255,255,255,.78)' },
+  };
+
+  function drawWifiGlyph(c, x, y, r, color, lw) {
+    c.save();
+    c.strokeStyle = color;
+    c.fillStyle = color;
+    c.lineWidth = lw;
+    c.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const rr = r * (0.34 + i * 0.3);
+      c.beginPath();
+      c.arc(x, y + r * 0.62, rr, -Math.PI * 0.76, -Math.PI * 0.24);
+      c.stroke();
+    }
+    c.beginPath();
+    c.arc(x, y + r * 0.56, Math.max(1, lw * 0.85), 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  function drawCapsule(c, cx, cy, w, h, cap, lvl, charging, t) {
+    const r = h / 2;
+    c.save();
+    c.shadowColor = cap.glow;
+    c.shadowBlur = h * 0.75;
+    const g = c.createLinearGradient(cx - w / 2, cy - h / 2, cx + w / 2, cy + h * 0.6);
+    g.addColorStop(0, cap.a);
+    g.addColorStop(1, cap.b);
+    roundRect(c, cx - w / 2, cy - h / 2, w, h, r);
+    c.fillStyle = g;
+    c.fill();
+    c.shadowBlur = 0;
+    c.lineWidth = Math.max(1.6, h * 0.1);
+    c.strokeStyle = cap.rim;
+    c.stroke();
+
+    // 유리 반사 + 별가루
+    c.save();
+    roundRect(c, cx - w / 2, cy - h / 2, w, h, r);
+    c.clip();
+    const gg = c.createLinearGradient(0, cy - h / 2, 0, cy + h / 2);
+    gg.addColorStop(0, 'rgba(255,255,255,.34)');
+    gg.addColorStop(0.55, 'rgba(255,255,255,0)');
+    c.fillStyle = gg;
+    c.fillRect(cx - w / 2, cy - h / 2, w, h);
+    for (let i = 0; i < 4; i++) {
+      c.globalAlpha = 0.3 + 0.6 * Math.abs(Math.sin(t / 950 + i * 1.7));
+      c.fillStyle = '#ffffff';
+      star(c, cx - w / 2 + w * (0.3 + i * 0.16), cy + h * (i % 2 ? -0.2 : 0.22), h * 0.1);
+    }
+    c.globalAlpha = 1;
+    c.restore();
+
+    // 행성(토성) 또는 충전 번개
+    const px = cx - w * 0.33, py = cy;
+    const pr = h * 0.2;
+    if (charging) {
+      c.save();
+      c.fillStyle = cap.ink;
+      c.beginPath();
+      c.moveTo(px + pr * 0.35, py - pr * 1.1);
+      c.lineTo(px - pr * 0.75, py + pr * 0.15);
+      c.lineTo(px - pr * 0.05, py + pr * 0.15);
+      c.lineTo(px - pr * 0.35, py + pr * 1.1);
+      c.lineTo(px + pr * 0.8, py - pr * 0.2);
+      c.lineTo(px + pr * 0.1, py - pr * 0.2);
+      c.closePath();
+      c.fill();
+      c.restore();
+    } else {
+      c.save();
+      c.translate(px, py);
+      c.rotate(-0.32);
+      c.beginPath();
+      c.ellipse(0, 0, pr * 1.85, pr * 0.55, 0, 0, Math.PI * 2);
+      c.strokeStyle = cap.p2;
+      c.lineWidth = Math.max(1, pr * 0.32);
+      c.stroke();
+      c.beginPath();
+      c.arc(0, 0, pr, 0, Math.PI * 2);
+      c.fillStyle = cap.p1;
+      c.fill();
+      c.restore();
+    }
+
+    // 퍼센트
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = `${Math.round(h * 0.6)}px "Jua", "Gowun Dodum", sans-serif`;
+    const txt = `${lvl}%`;
+    const tx = cx + w * 0.11;
+    c.lineJoin = 'round';
+    c.lineWidth = Math.max(2, h * 0.17);
+    c.strokeStyle = cap.edge;
+    c.strokeText(txt, tx, cy + h * 0.02);
+    c.fillStyle = cap.ink;
+    c.fillText(txt, tx, cy + h * 0.02);
+    c.restore();
+  }
+
+  function drawCharm(c, x, y, u, text, cap, t) {
+    const swing = Math.sin(t / 1050) * 0.16;
+    c.save();
+    c.translate(x, y);
+    c.rotate(swing);
+    c.beginPath();
+    c.arc(0, 3 * u, 3.4 * u, 0, Math.PI * 2);
+    c.strokeStyle = cap.rim;
+    c.lineWidth = Math.max(1.2, 1.8 * u);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(0, 6 * u);
+    c.lineTo(0, 11 * u);
+    c.stroke();
+
+    const fs = Math.max(7, 11 * u);
+    c.font = `${fs}px "Jua", "Gowun Dodum", sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    const w = c.measureText(text).width + fs * 1.2;
+    const h = fs * 1.8;
+    const top = 11 * u;
+    const g = c.createLinearGradient(-w / 2, top, w / 2, top + h);
+    g.addColorStop(0, '#dcff5e');
+    g.addColorStop(0.55, '#7de84a');
+    g.addColorStop(1, '#33ab46');
+    c.save();
+    c.shadowColor = 'rgba(140,255,120,.7)';
+    c.shadowBlur = 9 * u;
+    roundRect(c, -w / 2, top, w, h, h * 0.42);
+    c.fillStyle = g;
+    c.fill();
+    c.restore();
+    c.lineWidth = Math.max(1.1, 1.6 * u);
+    c.strokeStyle = 'rgba(255,255,255,.95)';
+    roundRect(c, -w / 2, top, w, h, h * 0.42);
+    c.stroke();
+    c.lineJoin = 'round';
+    c.lineWidth = Math.max(1.6, 2.1 * u);
+    c.strokeStyle = '#1d5b2a';
+    c.strokeText(text, 0, top + h / 2 + fs * 0.04);
+    c.fillStyle = '#ffffff';
+    c.fillText(text, 0, top + h / 2 + fs * 0.04);
+    c.fillStyle = 'rgba(255,255,255,.92)';
+    star(c, -w / 2 + fs * 0.45, top + fs * 0.4, fs * 0.28);
+    c.restore();
+  }
+
+  function drawStatusBar(c, W, H, t) {
+    const s = state.status;
+    if (!s || s.on === false) return;
+    const dark = !!THEMES[state.theme].dark;
+    const ink = dark ? STATUS_INK.dark : STATUS_INK.light;
+    const u = (W / 390) * (s.scale || 1);
+    const m = statusMetrics(W, H);
+    const cy = m.cy;
+    const cx = W * 0.5 + (s.x || 0) * W;
+    const b = batteryNow();
+    const lvl = Math.round(b.level * 100);
+    const cap = CAPSULES[s.capsule] || CAPSULES.purple;
+    const capW = 84 * u;
+    const capH = 24 * u;
+    const capCx = cx + 70 * u;
+
+    c.save();
+
+    // 왼쪽 상태바 시계
+    if (s.time !== false) {
+      const now = new Date();
+      const tstr = `${now.getHours()}:${pad2(now.getMinutes())}`;
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.font = `${Math.round(15 * u)}px "Jua", "Gowun Dodum", sans-serif`;
+      const tx = W * 0.066;
+      // 스티커가 커지면 시계는 자리를 비켜준다
+      if (tx + c.measureText(tstr).width + 10 < cx - 124 * u) {
+        c.shadowColor = ink.shadow;
+        c.shadowBlur = 9 * u;
+        c.fillStyle = ink.main;
+        c.fillText(tstr, tx, cy);
+        c.shadowBlur = 0;
+      }
+    }
+
+    // 와이파이 글리프
+    if (s.showWifi !== false) {
+      c.save();
+      c.shadowColor = ink.shadow;
+      c.shadowBlur = 8 * u;
+      drawWifiGlyph(c, cx - 38 * u, cy - 1 * u, 27 * u, ink.main, Math.max(1.6, 3.1 * u));
+      c.restore();
+    }
+
+    // 캡슐 위에 올라탄 캐릭터 (캡슐 뒤에 그려 앉은 것처럼)
+    if (s.showBatteryChar !== false && s.batteryChar) {
+      const img = imgs[s.batteryChar];
+      if (img && img.complete && img.naturalWidth) {
+        const size = 44 * u;
+        const bob = Math.sin(t / 640) * 1.4 * u;
+        const tilt = Math.sin(t / 1200) * 0.05;
+        c.save();
+        c.translate(capCx - 12 * u, cy - capH * 0.5 + 2 * u - size * 0.5 + bob);
+        c.rotate(tilt);
+        c.drawImage(img, -size / 2, -size / 2, size, size);
+        c.restore();
+      }
+    }
+
+    // 배터리 캡슐
+    drawCapsule(c, capCx, cy, capW, capH, cap, lvl, b.charging, t);
+
+    // 참 키링
+    if (s.showCharm !== false && (s.charm || '').trim()) {
+      drawCharm(c, capCx + 15 * u, cy + capH / 2 - 1 * u, u, s.charm.trim().slice(0, 10), cap, t);
+    }
+
+    // 와이파이 옆 캐릭터
+    if (s.showWifi !== false && s.wifiChar) {
+      const img = imgs[s.wifiChar];
+      if (img && img.complete && img.naturalWidth) {
+        const size = 48 * u;
+        const k = (t / 3200) % 1;
+        const hop = k < 0.14 ? Math.sin((k / 0.14) * Math.PI) * 7 * u : 0;
+        const bob = Math.sin(t / 950) * 1.1 * u;
+        c.save();
+        c.translate(cx - 100 * u, cy + 15 * u - size * 0.5 - hop + bob);
+        c.drawImage(img, -size / 2, -size / 2, size, size);
+        c.restore();
+      }
+    }
+
+    c.restore();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 시메지 펫                                                            */
+  /* ------------------------------------------------------------------ */
+
+  const petWorld = { list: [] };
+  const PET_EMOTES = ['!', '?', '♥', '♪', '★', 'ㅎ', '!?'];
+
+  function petNames() {
+    const names = (state.pets && state.pets.names ? state.pets.names : []).filter((n) => CHARS.some((ch) => ch.name === n));
+    if (names.length) return [...new Set(names)].slice(0, 6);
+    const fromItems = [...new Set(state.items.map((i) => i.name))];
+    if (fromItems.length) return fromItems.slice(0, 6);
+    return ['bunny', 'chick', 'kitty'];
+  }
+
+  function makePet(name, W, H, i) {
+    return {
+      name,
+      x: W * (0.15 + Math.random() * 0.7),
+      y: -H * (0.12 + i * 0.1),
+      vx: 0,
+      vy: 0,
+      size: 0.125 + Math.random() * 0.05,
+      dir: Math.random() < 0.5 ? -1 : 1,
+      state: 'air',
+      timer: 0.4 + Math.random(),
+      squash: 1,
+      rot: 0,
+      emote: '',
+      emoteT: 0,
+      hop: Math.random() * 6,
+    };
+  }
+
+  function syncPets(W, H) {
+    if (!state.pets || state.pets.on === false) { petWorld.list = []; return; }
+    const names = petNames();
+    petWorld.list = petWorld.list.filter((p) => names.includes(p.name));
+    const have = new Set(petWorld.list.map((p) => p.name));
+    names.forEach((n) => {
+      if (!have.has(n)) petWorld.list.push(makePet(n, W, H, petWorld.list.length));
+    });
+    petWorld.list.forEach((p) => {
+      p.x = clamp(p.x, W * 0.04, W * 0.96);
+      p.y = Math.min(p.y, H * 1.02);
+    });
+  }
+
+  function updatePets(dt, W, H) {
+    const list = petWorld.list;
+    if (!list.length || dt <= 0) return;
+    const speedMul = state.pets.speed || 1;
+    const groundY = H * 0.982;
+    const GRAV = 2700;
+
+    for (const p of list) {
+      const px = p.size * W;
+      const halfW = px * 0.38;
+      if (p.emoteT > 0) {
+        p.emoteT -= dt;
+        if (p.emoteT <= 0) p.emote = '';
+      }
+      p.timer -= dt;
+
+      if (p.state === 'walk') {
+        p.y = groundY;
+        p.x += p.dir * px * 0.5 * speedMul * dt;
+        p.rot = Math.sin(p.x / Math.max(1, px * 0.45)) * 0.055;
+        if (p.x < halfW) { p.x = halfW; p.dir = 1; }
+        if (p.x > W - halfW) { p.x = W - halfW; p.dir = -1; }
+        if (p.timer <= 0) {
+          const r = Math.random();
+          if (r < 0.42) {                       // 폴짝
+            p.vy = -px * (4.6 + Math.random() * 1.6);
+            p.vx = p.dir * px * 1.1;
+            p.state = 'air';
+          } else if (r < 0.56) {                // 벽 타기
+            const toLeft = p.x < W / 2;
+            p.dir = toLeft ? -1 : 1;
+            p.x = toLeft ? halfW * 0.62 : W - halfW * 0.62;
+            p.vy = -px * 1.9;
+            p.state = 'climb';
+            p.timer = 0.8 + Math.random() * 0.9;
+          } else if (r < 0.72) {                // 방향 전환
+            p.dir *= -1;
+            p.timer = 0.7 + Math.random() * 1.3;
+          } else {
+            p.timer = 0.4 + Math.random() * 1.4;
+          }
+        }
+        p.squash += (1 - p.squash) * Math.min(1, dt * 12);
+      } else if (p.state === 'air') {
+        p.vy += GRAV * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.dir * dt * (p.vy > 0 ? 0.55 : 0.2);
+        if (p.x < halfW) { p.x = halfW; p.vx = Math.abs(p.vx) * 0.5; p.dir = 1; }
+        if (p.x > W - halfW) { p.x = W - halfW; p.vx = -Math.abs(p.vx) * 0.5; p.dir = -1; }
+        if (p.y >= groundY) {
+          p.y = groundY;
+          if (Math.abs(p.vy) < px * 0.9) {
+            p.state = 'walk';
+            p.vy = 0;
+            p.vx = 0;
+            p.rot = 0;
+            p.squash = 0.78;
+            p.timer = 0.3 + Math.random() * 1.2;
+          } else {
+            p.vy *= -0.4;
+            p.vx *= 0.65;
+            p.squash = 0.84;
+          }
+        }
+        p.squash += (1 - p.squash) * Math.min(1, dt * 9);
+      } else if (p.state === 'climb') {
+        p.y += p.vy * dt;
+        p.rot = p.dir * 0.12;
+        if (p.y < H * 0.22 || p.timer <= 0) {
+          p.state = 'air';
+          p.vx = -p.dir * px * 2.2;
+          p.vy = -px * 3.2;
+          p.rot = 0;
+        }
+      }
+    }
+  }
+
+  function drawPets(c, W, H, t) {
+    if (!petWorld.list.length) return;
+    const sx = W / stageW;
+    const sy = H / stageH;
+    const sorted = [...petWorld.list].sort((a, b) => a.y - b.y);
+    for (const p of sorted) {
+      const img = imgs[p.name];
+      if (!img || !img.complete || !img.naturalWidth) continue;
+      const size = p.size * W;
+      const ax = p.x * sx;
+      const ay = p.y * sy;
+      if (p.state !== 'climb') {
+        const k = clamp(1 - (stageH * 0.982 - p.y) / (stageH * 0.45), 0.12, 1);
+        c.save();
+        c.globalAlpha = 0.2 * k;
+        c.fillStyle = '#2a1030';
+        c.beginPath();
+        c.ellipse(ax, ay + size * 0.02, size * 0.27 * k, size * 0.07 * k, 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+      c.save();
+      c.translate(ax, ay - size * 0.5);
+      c.rotate(p.rot);
+      c.scale(p.dir >= 0 ? 1 : -1, 1);
+      c.scale(2 - p.squash, p.squash);
+      const bob = p.state === 'walk' ? Math.abs(Math.sin(t / 150 + p.hop)) * size * 0.018 : 0;
+      c.drawImage(img, -size / 2, -size / 2 - bob, size, size);
+      c.restore();
+
+      if (p.emote) {
+        const fs = Math.max(9, size * 0.24);
+        c.save();
+        c.globalAlpha = clamp(p.emoteT * 1.8, 0, 1);
+        c.font = `${fs}px "Jua", "Gowun Dodum", sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        const bw = Math.max(fs * 1.25, c.measureText(p.emote).width + fs * 0.75);
+        const bh = fs * 1.5;
+        const bx = ax;
+        const by = ay - size - fs * 0.6;
+        roundRect(c, bx - bw / 2, by - bh / 2, bw, bh, bh / 2);
+        c.fillStyle = 'rgba(255,255,255,.96)';
+        c.fill();
+        c.strokeStyle = 'rgba(255,140,180,.8)';
+        c.lineWidth = Math.max(1, fs * 0.09);
+        c.stroke();
+        c.fillStyle = '#c2457a';
+        c.fillText(p.emote, bx, by + fs * 0.04);
+        c.restore();
+      }
+    }
+  }
+
+  function petHit(px, py) {
+    if (!state.pets || state.pets.on === false) return null;
+    for (let i = petWorld.list.length - 1; i >= 0; i--) {
+      const p = petWorld.list[i];
+      const size = p.size * stageW;
+      const cx = p.x;
+      const cy = p.y - size * 0.45;
+      if (Math.abs(px - cx) < size * 0.48 && Math.abs(py - cy) < size * 0.6) return p;
+    }
+    return null;
+  }
+
+  function pokePet(p) {
+    const size = p.size * stageW;
+    p.vy = -size * 5.6;
+    p.vx = (Math.random() - 0.5) * size * 1.7;
+    p.state = 'air';
+    p.squash = 0.8;
+    p.rot = 0;
+    p.emote = PET_EMOTES[Math.floor(Math.random() * PET_EMOTES.length)];
+    p.emoteT = 1.4;
   }
 
   /* ------------------------------------------------------------------ */
@@ -833,6 +1321,8 @@
     drawSparkles(c, W, H, t);
     drawBubble(c, W, H);
     drawCharacters(c, W, H, t);
+    drawStatusBar(c, W, H, t);
+    drawPets(c, W, H, t);
     if (opts.selection) drawSelection(c, W, H);
     c.restore();
   }
@@ -889,11 +1379,16 @@
     stage.style.width = rect.width + 'px';
     stage.style.height = rect.height + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    syncPets(stageW, stageH);
   }
 
   let rafId = 0;
+  let lastTs = 0;
   function loop(ts) {
+    const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0;
+    lastTs = ts;
     if (!document.hidden) {
+      if (state.pets && state.pets.on !== false) updatePets(dt, stageW, stageH);
       renderScene(ctx, stageW, stageH, ts, { selection: !!selection });
     }
     rafId = requestAnimationFrame(loop);
@@ -976,6 +1471,16 @@
     }
 
     const hit = pick(p.x, p.y);
+    if (!hit) {
+      const pet = petHit(p.x, p.y);
+      if (pet) {
+        pokePet(pet);
+        selection = null;
+        updateToolbar();
+        hideHint();
+        return;
+      }
+    }
     if (hit) {
       selection = hit.kind === 'char' ? { kind: 'char', id: hit.id } : { kind: 'bubble' };
       const it = selectedItem();
@@ -1183,9 +1688,23 @@
     { id: 'neon', label: '네온' },
   ];
   const BATTERY_STYLES = [
+    { id: 'none', label: '숨김' },
     { id: 'ring', label: '원형 게이지' },
     { id: 'pill', label: '알약 바' },
     { id: 'digital', label: '네온 숫자' },
+  ];
+  const CAPSULE_LIST = Object.entries(CAPSULES).map(([id, c]) => ({ id, label: c.label }));
+  const CHARM_PRESETS = [
+    { id: '2027', label: '2027' },
+    { id: '대박', label: '대박' },
+    { id: 'LOVE', label: 'LOVE' },
+    { id: '충전중', label: '충전중' },
+    { id: '부자되자', label: '부자되자' },
+  ];
+  const PET_SPEEDS = [
+    { id: '0.65', label: '느긋' },
+    { id: '1', label: '보통' },
+    { id: '1.5', label: '부지런' },
   ];
   const BUBBLE_STYLES = [
     { id: 'bubble', label: '말풍선' },
@@ -1206,6 +1725,96 @@
     });
   }
 
+  function buildCharPicker(hostSel, setter) {
+    const host = $(hostSel);
+    if (!host) return;
+    host.innerHTML = '';
+    CHARS.forEach((c) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.name = c.name;
+      b.title = c.label;
+      b.innerHTML = `<img src="assets/chars/${c.name}.webp" alt="${c.label}">`;
+      b.addEventListener('click', () => {
+        setter(c.name);
+        syncStatusUI();
+        save();
+      });
+      host.appendChild(b);
+    });
+  }
+
+  function buildPetGrid() {
+    const host = $('#petGrid');
+    if (!host) return;
+    host.innerHTML = '';
+    CHARS.forEach((c) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.name = c.name;
+      b.title = c.label;
+      b.innerHTML = `<img src="assets/chars/${c.name}.webp" alt=""><span>${c.label}</span>`;
+      b.addEventListener('click', () => togglePet(c.name));
+      host.appendChild(b);
+    });
+    syncPetUI();
+  }
+
+  function togglePet(name) {
+    let names = petNames();
+    if (names.includes(name)) {
+      if (names.length <= 1) { toast('펫은 한 마리 이상 있어야 해요'); return; }
+      names = names.filter((n) => n !== name);
+    } else {
+      if (names.length >= 6) { toast('펫은 6마리까지 함께 뛰어놀아요'); return; }
+      names = [...names, name];
+    }
+    state.pets.names = names;
+    state.pets.on = true;
+    syncPets(stageW, stageH);
+    syncPetUI();
+    save();
+  }
+
+  function syncStatusUI() {
+    const s = state.status;
+    if (!s) return;
+    document.querySelectorAll('#capsuleChips .chip').forEach((el) => {
+      el.classList.toggle('active', el.dataset.id === s.capsule);
+    });
+    document.querySelectorAll('#charmChips .chip').forEach((el) => {
+      el.classList.toggle('active', el.dataset.id === (s.charm || ''));
+    });
+    document.querySelectorAll('#battCharPicker button').forEach((el) => {
+      el.classList.toggle('active', el.dataset.name === s.batteryChar && s.showBatteryChar !== false);
+    });
+    document.querySelectorAll('#wifiCharPicker button').forEach((el) => {
+      el.classList.toggle('active', el.dataset.name === s.wifiChar && s.showWifi !== false);
+    });
+    const setCheck = (sel, v) => { const el = $(sel); if (el) el.checked = v; };
+    setCheck('#statusToggle', s.on !== false);
+    setCheck('#wifiToggle', s.showWifi !== false);
+    setCheck('#charmToggle', s.showCharm !== false);
+    setCheck('#statusTime', s.time !== false);
+    const sc = $('#statusScale');
+    if (sc) sc.value = Math.round((s.scale || 1) * 100);
+    const ci = $('#charmInput');
+    if (ci && document.activeElement !== ci) ci.value = s.charm || '';
+  }
+
+  function syncPetUI() {
+    const on = state.pets ? state.pets.on !== false : false;
+    const t = $('#petToggle');
+    if (t) t.checked = on;
+    const names = petNames();
+    document.querySelectorAll('#petGrid button').forEach((el) => {
+      el.classList.toggle('active', on && names.includes(el.dataset.name));
+    });
+    document.querySelectorAll('#petSpeedChips .chip').forEach((el) => {
+      el.classList.toggle('active', Number(el.dataset.id) === Number(state.pets.speed || 1));
+    });
+  }
+
   function syncChips() {
     document.querySelectorAll('#themeChips .chip').forEach((el) => {
       el.classList.toggle('active', el.dataset.theme === state.theme);
@@ -1220,6 +1829,8 @@
       el.classList.toggle('active', el.dataset.id === state.bubble.style);
     });
     $('#bubbleSize').value = state.bubble.size;
+    syncStatusUI();
+    syncPetUI();
     updateBatteryUI();
   }
 
@@ -1266,6 +1877,38 @@
   $('#btnLive').addEventListener('click', () => {
     state.manual = false;
     updateBatteryUI();
+    save();
+  });
+
+  /* 이모지 배터리 · 와이파이 스티커 */
+  const onEl = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(ev, fn); };
+
+  onEl('#statusToggle', 'change', (e) => { state.status.on = e.target.checked; save(); });
+  onEl('#wifiToggle', 'change', (e) => { state.status.showWifi = e.target.checked; syncStatusUI(); save(); });
+  onEl('#charmToggle', 'change', (e) => { state.status.showCharm = e.target.checked; syncStatusUI(); save(); });
+  onEl('#statusTime', 'change', (e) => { state.status.time = e.target.checked; save(); });
+  onEl('#charmInput', 'input', (e) => {
+    state.status.charm = e.target.value.slice(0, 10);
+    if (e.target.value.trim()) state.status.showCharm = true;
+    document.querySelectorAll('#charmChips .chip').forEach((el) => {
+      el.classList.toggle('active', el.dataset.id === state.status.charm);
+    });
+    save();
+  });
+  onEl('#statusScale', 'input', (e) => { state.status.scale = Number(e.target.value) / 100; save(); });
+  onEl('#nudge', 'click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    state.status.x = clamp((state.status.x || 0) + Number(btn.dataset.nx) * 0.008, -0.24, 0.24);
+    state.status.y = clamp((state.status.y ?? 0.125) + Number(btn.dataset.ny) * 0.006, 0.02, 0.5);
+    save();
+  });
+
+  /* 시메지 펫 */
+  onEl('#petToggle', 'change', (e) => {
+    state.pets.on = e.target.checked;
+    syncPets(stageW, stageH);
+    syncPetUI();
     save();
   });
 
@@ -1346,12 +1989,26 @@
   /* ------------------------------------------------------------------ */
 
   async function exportPNG() {
-    const W = 1080, H = 1920;
+    const W = 1440, H = 2560;
     const off = document.createElement('canvas');
     off.width = W;
     off.height = H;
     const c = off.getContext('2d');
+    // 저장할 때는 펫을 바닥에 가지런히 세운다
+    const saved = petWorld.list.map((p) => ({ p, y: p.y, state: p.state, rot: p.rot, emote: p.emote }));
+    saved.forEach((s) => {
+      s.p.y = stageH * 0.982;
+      s.p.state = 'walk';
+      s.p.rot = 0;
+      s.p.emote = '';
+    });
     renderScene(c, W, H, performance.now(), { selection: false });
+    saved.forEach((s) => {
+      s.p.y = s.y;
+      s.p.state = s.state;
+      s.p.rot = s.rot;
+      s.p.emote = s.emote;
+    });
 
     const blob = await new Promise((res) => off.toBlob(res, 'image/png'));
     if (!blob) { toast('이미지를 만들지 못했어요'); return; }
@@ -1378,7 +2035,7 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 6000);
-    toast('잠금화면 이미지를 저장했어요 (1080×1920)');
+    toast('잠금화면 이미지를 저장했어요 (1440×2560)');
   }
 
   $('#btnSave').addEventListener('click', exportPNG);
@@ -1458,6 +2115,12 @@
     buildChoiceChips('#clockChips', CLOCK_STYLES, () => state.clock.style, (id) => { state.clock.style = id; });
     buildChoiceChips('#batteryChips', BATTERY_STYLES, () => state.battery.style, (id) => { state.battery.style = id; });
     buildChoiceChips('#bubbleChips', BUBBLE_STYLES, () => state.bubble.style, (id) => { state.bubble.style = id; });
+    buildCharPicker('#battCharPicker', (n) => { state.status.batteryChar = n; state.status.showBatteryChar = true; });
+    buildCharPicker('#wifiCharPicker', (n) => { state.status.wifiChar = n; state.status.showWifi = true; });
+    buildChoiceChips('#capsuleChips', CAPSULE_LIST, () => state.status.capsule, (id) => { state.status.capsule = id; });
+    buildChoiceChips('#charmChips', CHARM_PRESETS, () => state.status.charm, (id) => { state.status.charm = id; state.status.showCharm = true; });
+    buildChoiceChips('#petSpeedChips', PET_SPEEDS, () => String(state.pets.speed || 1), (id) => { state.pets.speed = Number(id); });
+    buildPetGrid();
 
     $('#bubbleInput').value = state.bubble.text || '';
     syncChips();
